@@ -19,6 +19,7 @@
 
 #include <templet.hpp>
 #include <iostream>
+#include <basesim.hpp>
 
 using namespace templet;
 using namespace std;
@@ -29,26 +30,30 @@ public:
 };
 /*$TET$*/
 
-#pragma templet !Begin(out!border)
+#pragma templet !Begin(out!border,t:basesim)
 
 struct Begin :public templet::actor {
 	static void on_out_adapter(templet::actor*a, templet::message*m) {
 		((Begin*)a)->on_out(*(border*)m);}
+	static void on_t_adapter(templet::actor*a, templet::task*t) {
+		((Begin*)a)->on_t(*(templet::basesim_task*)t);}
 
-	Begin(templet::engine&e) :Begin() {
-		Begin::engines(e);
+	Begin(templet::engine&e,templet::basesim_engine&te_basesim) :Begin() {
+		Begin::engines(e,te_basesim);
 	}
 
 	Begin() :templet::actor(true),
-		out(this, &on_out_adapter)
+		out(this, &on_out_adapter),
+		t(this, &on_t_adapter)
 	{
 /*$TET$Begin$Begin*/
         wave_num = 0;
 /*$TET$*/
 	}
 
-	void engines(templet::engine&e) {
+	void engines(templet::engine&e,templet::basesim_engine&te_basesim) {
 		templet::actor::engine(e);
+		t.engine(te_basesim);
 /*$TET$Begin$engines*/
 /*$TET$*/
 	}
@@ -61,11 +66,20 @@ struct Begin :public templet::actor {
 
 	inline void on_out(border&m) {
 /*$TET$Begin$out*/
+        // if(++wave_num <= T) out.send();
+        t.submit();
+/*$TET$*/
+	}
+
+	inline void on_t(templet::basesim_task&t) { 
+/*$TET$Begin$t*/
+        t.delay(10);
         if(++wave_num <= T) out.send();
 /*$TET$*/
 	}
 
 	border out;
+	templet::basesim_task t;
 
 /*$TET$Begin$$footer*/
     int wave_num;

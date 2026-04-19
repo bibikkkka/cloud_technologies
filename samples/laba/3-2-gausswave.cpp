@@ -9,8 +9,9 @@ double area[N+2] = {0.0};
 
 int main() {
     engine eng;
+    basesim_engine teng;
         
-    Begin b(eng);
+    Begin b(eng, teng);
     Stage s[N];
     End   e(eng);
         
@@ -25,9 +26,14 @@ int main() {
     }
     
     eng.start();
+    teng.run();
     
     for(int i=0; i<N+2; i++) cout << area[i] << " ";
     cout << endl << endl;
         
-    cout << (eng.stopped() ? "Success!!!" : "Failure...");
+    cout << (eng.stopped() ? "Success!!!" : "Failure...") << std::endl;
+
+    std::cout << "Maximum number of tasks executed in parallel : " << teng.Pmax() << std::endl;
+    std::cout << "Time of sequential execution of all tasks    : " << teng.T1() << std::endl;
+    std::cout << "Time of parallel   execution of all tasks    : " << teng.Tp() << std::endl;
 }
