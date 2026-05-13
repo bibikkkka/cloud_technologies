@@ -19,10 +19,13 @@
 
 #include <templet.hpp>
 #include <iostream>
-#include <basesim.hpp>
+#include <everest.hpp>
 
 using namespace templet;
 using namespace std;
+
+string everest_app_id = "everest-application-ID";
+bool local_mode = true;
 
 class border : public templet::message {
 public:
@@ -30,30 +33,26 @@ public:
 };
 /*$TET$*/
 
-#pragma templet !Begin(out!border,t:basesim)
+#pragma templet !Begin(out!border)
 
 struct Begin :public templet::actor {
 	static void on_out_adapter(templet::actor*a, templet::message*m) {
 		((Begin*)a)->on_out(*(border*)m);}
-	static void on_t_adapter(templet::actor*a, templet::task*t) {
-		((Begin*)a)->on_t(*(templet::basesim_task*)t);}
 
-	Begin(templet::engine&e,templet::basesim_engine&te_basesim) :Begin() {
-		Begin::engines(e,te_basesim);
+	Begin(templet::engine&e) :Begin() {
+		Begin::engines(e);
 	}
 
 	Begin() :templet::actor(true),
-		out(this, &on_out_adapter),
-		t(this, &on_t_adapter)
+		out(this, &on_out_adapter)
 	{
 /*$TET$Begin$Begin*/
         wave_num = 0;
 /*$TET$*/
 	}
 
-	void engines(templet::engine&e,templet::basesim_engine&te_basesim) {
+	void engines(templet::engine&e) {
 		templet::actor::engine(e);
-		t.engine(te_basesim);
 /*$TET$Begin$engines*/
 /*$TET$*/
 	}
@@ -66,48 +65,45 @@ struct Begin :public templet::actor {
 
 	inline void on_out(border&m) {
 /*$TET$Begin$out*/
-        // if(++wave_num <= T) out.send();
-        t.submit();
-/*$TET$*/
-	}
-
-	inline void on_t(templet::basesim_task&t) {
-/*$TET$Begin$t*/
-        t.delay(10);
         if(++wave_num <= T) out.send();
 /*$TET$*/
 	}
 
 	border out;
-	templet::basesim_task t;
 
 /*$TET$Begin$$footer*/
     int wave_num;
 /*$TET$*/
 };
 
-#pragma templet Stage(in?border,out!border)
+#pragma templet Stage(in?border,out!border,t:everest)
 
 struct Stage :public templet::actor {
 	static void on_in_adapter(templet::actor*a, templet::message*m) {
 		((Stage*)a)->on_in(*(border*)m);}
 	static void on_out_adapter(templet::actor*a, templet::message*m) {
 		((Stage*)a)->on_out(*(border*)m);}
+	static void on_t_adapter(templet::actor*a, templet::task*t) {
+		((Stage*)a)->on_t(*(templet::everest_task*)t);}
 
-	Stage(templet::engine&e) :Stage() {
-		Stage::engines(e);
+	Stage(templet::engine&e,templet::everest_engine&te_everest) :Stage() {
+		Stage::engines(e,te_everest);
 	}
 
 	Stage() :templet::actor(false),
-		out(this, &on_out_adapter)
+		out(this, &on_out_adapter),
+		t(this, &on_t_adapter)
 	{
 /*$TET$Stage$Stage*/
         _in = 0; 
+        task_submitted = false;
+        t.app_id(everest_app_id.c_str());
 /*$TET$*/
 	}
 
-	void engines(templet::engine&e) {
+	void engines(templet::engine&e,templet::everest_engine&te_everest) {
 		templet::actor::engine(e);
+		t.engine(te_everest);
 /*$TET$Stage$engines*/
 /*$TET$*/
 	}
@@ -125,18 +121,40 @@ struct Stage :public templet::actor {
 /*$TET$*/
 	}
 
+	inline void on_t(templet::everest_task&t) {
+/*$TET$Stage$t*/
+        json& result = t.result();
+        area[offset] = result["value"].get<double>();
+        task_submitted = false;
+        _in->send(); out.send();
+/*$TET$*/
+	}
+
 	void in(border&m) { m.bind(this, &on_in_adapter); }
 	border out;
+	templet::everest_task t;
 
 /*$TET$Stage$$footer*/
     void calculate(){
-        if(access(_in) && access(out)){
-            area[offset] = 0.5*(area[offset-1]+area[offset+1]);
-            _in->send(); out.send();
+        if(!task_submitted && access(_in) && access(out)){
+            if(local_mode){
+                area[offset] = 0.5*(area[offset-1]+area[offset+1]);
+                _in->send(); out.send();
+                return;
+            }
+
+            json input;
+            input["name"] = "gausswave-stage";
+            input["inputs"]["left"] = area[offset-1];
+            input["inputs"]["right"] = area[offset+1];
+            input["inputs"]["offset"] = offset;
+            t.submit(input);
+            task_submitted = true;
         }        
     }
     border* _in;
     int  offset;
+    bool task_submitted;
 /*$TET$*/
 };
 
