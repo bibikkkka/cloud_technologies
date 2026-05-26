@@ -14,6 +14,9 @@ int main(int argc, char** argv) {
         access_token = argv[1];
         everest_app_id = argv[2];
     }
+    if(argc >= 4){
+        everest_resource_id = argv[3];
+    }
 
     engine eng;
     everest_engine teng(access_token.c_str());
@@ -21,7 +24,7 @@ int main(int argc, char** argv) {
     local_mode = argc < 3 || everest_app_id == "everest-application-ID";
 
     if(local_mode){
-        cout << "Running in local mode. Pass <access-token> <everest-app-id> to use Everest." << endl;
+        cout << "Running in local mode. Pass <access-token> <everest-app-id> [everest-resource-id] to use Everest." << endl;
     }
 
     if(!local_mode && !teng){

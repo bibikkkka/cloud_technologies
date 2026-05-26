@@ -1,0 +1,96 @@
+{
+  "alias": "gausswave-stage",
+  "name": "gausswave-stage",
+  "annotation": "",
+  "keywords": [],
+  "description": "Computes one Gauss wave stage value as 0.5 * (left + right).",
+  "inputs": {
+    "left": {
+      "title": "left neighbor",
+      "description": "",
+      "type": "number",
+      "required": true
+    },
+    "right": {
+      "title": "right neighbor",
+      "description": "",
+      "type": "number",
+      "required": true
+    },
+    "offset": {
+      "title": "stage offset",
+      "description": "",
+      "type": "number",
+      "required": false
+    }
+  },
+  "outputs": {
+    "value": {
+      "title": "computed value",
+      "description": "",
+      "type": "number",
+      "required": true
+    },
+    "cout": {
+      "title": "console output",
+      "description": "",
+      "type": "string",
+      "format": "",
+      "required": false
+    }
+  },
+  "type": "application",
+  "config": {
+    "command": "python -c \"open('value.txt','w').write(str(0.5*(float(open('left.txt').read())+float(open('right.txt').read()))))\"",
+    "inputMappings": [
+      {
+        "param": "left",
+        "file": "left.txt",
+        "pattern": ""
+      },
+      {
+        "param": "right",
+        "file": "right.txt",
+        "pattern": ""
+      },
+      {
+        "param": "offset",
+        "file": "offset.txt",
+        "pattern": ""
+      }
+    ],
+    "outputMappings": [
+      {
+        "param": "cout",
+        "file": "stdout",
+        "pattern": ""
+      },
+      {
+        "param": "value",
+        "file": "value.txt",
+        "pattern": ""
+      }
+    ],
+    "resourceRequirements": {
+      "nodes": {
+        "defaultValue": 1,
+        "allowOverride": false
+      },
+      "coresPerNode": {
+        "defaultValue": 1,
+        "allowOverride": false
+      },
+      "memoryPerCore": {
+        "defaultValue": 1,
+        "allowOverride": false
+      },
+      "timeLimit": {
+        "defaultValue": 1,
+        "allowOverride": false
+      }
+    }
+  },
+  "retryFailedTasks": false,
+  "files": [],
+  "version": "1.0.0"
+}

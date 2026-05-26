@@ -20,11 +20,13 @@
 #include <templet.hpp>
 #include <iostream>
 #include <everest.hpp>
+#include <sstream>
 
 using namespace templet;
 using namespace std;
 
 string everest_app_id = "everest-application-ID";
+string everest_resource_id = "";
 bool local_mode = true;
 
 class border : public templet::message {
@@ -143,13 +145,18 @@ struct Stage :public templet::actor {
                 return;
             }
 
+            std::ostringstream task_name;
+            task_name << "gausswave-stage-offset-" << offset;
+
             json input;
-            input["name"] = "gausswave-stage";
+            input["name"] = task_name.str();
             input["inputs"]["left"] = area[offset-1];
             input["inputs"]["right"] = area[offset+1];
             input["inputs"]["offset"] = offset;
-            t.submit(input);
-            task_submitted = true;
+            if(!everest_resource_id.empty()){
+                input["resources"][0] = everest_resource_id;
+            }
+            task_submitted = t.submit(input);
         }        
     }
     border* _in;
